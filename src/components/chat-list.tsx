@@ -74,7 +74,6 @@ function chatTitleFromData({
   data: Array<JSONValue> | undefined;
   chatId: string;
 }) {
-  console.log(data);
   if (!data) {
     return undefined;
   }
@@ -102,7 +101,6 @@ function chatTitleFromData({
       continue;
     }
 
-    console.log("received chat update on FE", dataEntry.title);
     return dataEntry.title as string;
   }
 

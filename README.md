@@ -151,3 +151,5 @@ The library also implements a handy helper called [`useRefCallback`](https://git
 
 - Trying to evaluate the whole "agent loop" is quite hard due to latency.
   - I had to employ heavy caching to ensure the LLM responds with some reasonable timeframe.
+  - I think the way to go here is to evaluate each _piece_ of the `runAgentLoop` and perhaps have one eval for the whole loop.
+    - IMO, this is a sweet spot between latency and robustness.

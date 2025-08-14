@@ -1,4 +1,4 @@
-import type { UIMessage } from "ai";
+import type { ToolInvocation, UIMessage } from "ai";
 import {
   AlertCircle,
   ArrowRight,
@@ -49,73 +49,6 @@ interface ChatMessageProps {
   userName: string;
 }
 
-const ToolInvocation = ({ toolInvocation }: { toolInvocation: any }) => {
-  const getStatusIcon = () => {
-    switch (toolInvocation.state) {
-      case "partial-call":
-        return <AlertCircle className="size-4 text-yellow-400" />;
-      case "call":
-        return <Wrench className="size-4 text-blue-400" />;
-      case "result":
-        return <CheckCircle className="size-4 text-green-400" />;
-      default:
-        return <Wrench className="size-4 text-gray-400" />;
-    }
-  };
-
-  const getStatusText = () => {
-    switch (toolInvocation.state) {
-      case "partial-call":
-        return "Preparing tool call...";
-      case "call":
-        return "Executing tool...";
-      case "result":
-        return "Tool completed";
-      default:
-        return "Tool invocation";
-    }
-  };
-
-  return (
-    <div className="mb-4 rounded-lg border border-gray-600 bg-gray-800 p-3">
-      <div className="mb-2 flex items-center gap-2">
-        {getStatusIcon()}
-        <span className="text-sm font-medium text-gray-300">
-          {toolInvocation.toolName}
-        </span>
-        <span className="text-xs text-gray-500">({getStatusText()})</span>
-      </div>
-
-      {toolInvocation.args || toolInvocation.result ? (
-        <details className="text-xs">
-          <summary className="cursor-pointer text-gray-400 hover:text-gray-300">
-            Show details
-          </summary>
-          <div className="mt-2 space-y-2">
-            {toolInvocation.args ? (
-              <div>
-                <span className="text-gray-500">Arguments:</span>
-                <pre className="mt-1 rounded bg-gray-700 p-2 text-gray-300">
-                  {JSON.stringify(toolInvocation.args, null, 2)}
-                </pre>
-              </div>
-            ) : null}
-
-            {toolInvocation.result ? (
-              <div>
-                <span className="text-gray-500">Result:</span>
-                <pre className="mt-1 rounded bg-gray-700 p-2 text-gray-300">
-                  {JSON.stringify(toolInvocation.result, null, 2)}
-                </pre>
-              </div>
-            ) : null}
-          </div>
-        </details>
-      ) : null}
-    </div>
-  );
-};
-
 export const ChatMessage = ({ message, userName }: ChatMessageProps) => {
   const isAI = message.role === "assistant";
 
@@ -136,7 +69,18 @@ export const ChatMessage = ({ message, userName }: ChatMessageProps) => {
           }
         />
 
-        {message.parts?.map((part, index) => {
+        {message.parts.length === 0 ? (
+          <div role="status" aria-live="polite" aria-label="Message loading">
+            <div className="animate-pulse space-y-2">
+              <div className="h-4 w-1/3 rounded bg-gray-700"></div>
+              <div className="h-4 w-5/6 rounded bg-gray-700"></div>
+              <div className="h-4 w-2/3 rounded bg-gray-700"></div>
+            </div>
+            <span className="sr-only">Message loading...</span>
+          </div>
+        ) : null}
+
+        {message.parts.map((part, index) => {
           if (part.type === "text") {
             return (
               <div key={`text-${index}`} className="prose prose-invert">
@@ -144,6 +88,7 @@ export const ChatMessage = ({ message, userName }: ChatMessageProps) => {
               </div>
             );
           }
+
           if (part.type === "tool-invocation") {
             return (
               <ToolInvocation
@@ -191,6 +136,80 @@ const ActionAnnotation = ({
         </article>
       </section>
     </details>
+  );
+};
+
+const ToolInvocation = ({
+  toolInvocation,
+}: {
+  toolInvocation: ToolInvocation;
+}) => {
+  const getStatusIcon = () => {
+    switch (toolInvocation.state) {
+      case "partial-call":
+        return <AlertCircle className="size-4 text-yellow-400" />;
+      case "call":
+        return <Wrench className="size-4 text-blue-400" />;
+      case "result":
+        return <CheckCircle className="size-4 text-green-400" />;
+      default:
+        return <Wrench className="size-4 text-gray-400" />;
+    }
+  };
+
+  const getStatusText = () => {
+    switch (toolInvocation.state) {
+      case "partial-call":
+        return "Preparing tool call...";
+      case "call":
+        return "Executing tool...";
+      case "result":
+        return "Tool completed";
+      default:
+        return "Tool invocation";
+    }
+  };
+
+  return (
+    <div className="mb-4 rounded-lg border border-gray-600 bg-gray-800 p-3">
+      <div className="mb-2 flex items-center gap-2">
+        {getStatusIcon()}
+        <span className="text-sm font-medium text-gray-300">
+          {toolInvocation.toolName}
+        </span>
+        <span className="text-xs text-gray-500">({getStatusText()})</span>
+      </div>
+
+      {toolInvocation.state === "call" ||
+      toolInvocation.state === "partial-call" ||
+      toolInvocation.state === "result" ? (
+        <details className="text-xs">
+          <summary className="cursor-pointer text-gray-400 hover:text-gray-300">
+            Show details
+          </summary>
+          <div className="mt-2 space-y-2">
+            {toolInvocation.state === "call" ||
+            toolInvocation.state === "partial-call" ? (
+              <div>
+                <span className="text-gray-500">Arguments:</span>
+                <pre className="mt-1 rounded bg-gray-700 p-2 text-gray-300">
+                  {JSON.stringify(toolInvocation.args, null, 2)}
+                </pre>
+              </div>
+            ) : null}
+
+            {toolInvocation.state === "result" ? (
+              <div>
+                <span className="text-gray-500">Result:</span>
+                <pre className="mt-1 rounded bg-gray-700 p-2 text-gray-300">
+                  {JSON.stringify(toolInvocation.result, null, 2)}
+                </pre>
+              </div>
+            ) : null}
+          </div>
+        </details>
+      ) : null}
+    </div>
   );
 };
 
